@@ -1,0 +1,2886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Typhon.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-dark: #1A1A1A;
+    --bg-dark-2: #3A3A3A;
+    --bg-light: #F8F8F8;
+    --accent: #4A6FA5;
+    --text-dark: #1A1A1A;
+    --text-light: #F8F8F8;
+    --muted: #888;
+    --divider: #EAEAEA;
+    --panel: #F3F3F1;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    font-weight: 300;
+    background: var(--bg-dark);
+    color: var(--text-light);
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* CUSTOM CURSOR */
+  .cursor {
+    position: fixed;
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s var(--ease), width 0.3s var(--ease), height 0.3s var(--ease), opacity 0.3s var(--ease);
+  }
+  .cursor-ring {
+    position: fixed;
+    width: 32px; height: 32px;
+    border: 1px solid rgba(74,111,165,0.4);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: transform 0.4s var(--ease), width 0.4s var(--ease), height 0.4s var(--ease), opacity 0.4s var(--ease);
+  }
+  body:has(a:hover) .cursor-ring,
+  body:has(button:hover) .cursor-ring { width: 48px; height: 48px; border-color: rgba(74,111,165,0.6); }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 2rem 4rem;
+    transition: background 0.6s var(--ease), padding 0.4s var(--ease);
+  }
+  nav.scrolled {
+    background: rgba(26,26,26,0.92);
+    backdrop-filter: blur(12px);
+    padding: 1.25rem 4rem;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .logo {
+    font-family: 'Lora', serif;
+    font-weight: 400;
+    font-size: 1.35rem;
+    color: var(--text-light);
+    letter-spacing: 0.03em;
+    text-decoration: none;
+  }
+  .logo .logo-dot { color: var(--accent); }
+  .nav-links {
+    display: flex; gap: 3rem; list-style: none;
+  }
+  .nav-links a {
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: color 0.3s var(--ease);
+    position: relative;
+  }
+  .nav-links a::after {
+    content: '';
+    position: absolute; bottom: -4px; left: 0;
+    width: 0; height: 1px;
+    background: var(--accent);
+    transition: width 0.4s var(--ease);
+  }
+  .nav-links a:hover { color: var(--text-light); }
+  .nav-links a:hover::after { width: 100%; }
+  .nav-cta {
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-light);
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.15);
+    padding: 0.6rem 1.5rem;
+    cursor: none;
+    transition: border-color 0.3s var(--ease), background 0.3s var(--ease), color 0.3s var(--ease);
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+  }
+  .nav-cta:hover { background: var(--accent); border-color: var(--accent); }
+
+  /* PAGE SYSTEM */
+  .page { display: none; min-height: 100vh; }
+  .page.active { display: block; }
+
+  /* ═══════════════════════════════════
+     HOME PAGE
+  ═══════════════════════════════════ */
+  #page-home { background: var(--bg-dark); }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  canvas#network {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    opacity: 0.55;
+  }
+  .hero-content {
+    position: relative; z-index: 2;
+    text-align: center;
+    max-width: 900px;
+    padding: 0 2rem;
+  }
+  .hero-eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 2.5rem;
+    opacity: 0;
+    transform: translateY(12px);
+    animation: fadeUp 1s var(--ease) 0.3s forwards;
+  }
+  .hero-title {
+    font-family: 'Lora', serif;
+    font-weight: 400;
+    font-size: clamp(3rem, 6vw, 5.5rem);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    color: var(--text-light);
+    margin-bottom: 2rem;
+    opacity: 0;
+    transform: translateY(16px);
+    animation: fadeUp 1s var(--ease) 0.55s forwards;
+  }
+  .hero-title em {
+    font-style: normal;
+    color: var(--accent);
+  }
+  .hero-sub-static {
+    font-weight: 300;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: rgba(248,248,248,0.35);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 auto 0.75rem;
+    opacity: 0;
+    transform: translateY(12px);
+    animation: fadeUp 1s var(--ease) 0.7s forwards;
+  }
+  .hero-sub {
+    font-weight: 300;
+    font-size: 1rem;
+    line-height: 1.8;
+    color: var(--muted);
+    max-width: 520px;
+    margin: 0 auto 3.5rem;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(12px);
+    animation: fadeUp 1s var(--ease) 0.8s forwards;
+  }
+
+  /* BACKGROUND TEXTURE — subtle grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    background-size: 200px 200px;
+  }
+
+  /* SUBTLE GEOMETRIC LINES in hero background */
+  .hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(74,111,165,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(74,111,165,0.03) 1px, transparent 1px);
+    background-size: 80px 80px;
+    mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, black 30%, transparent 100%);
+  }
+  .hero-actions {
+    display: flex; gap: 1.5rem; justify-content: center; align-items: center;
+    opacity: 0;
+    transform: translateY(12px);
+    animation: fadeUp 1s var(--ease) 1s forwards;
+  }
+  .btn-primary {
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-light);
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 0.85rem 2.4rem;
+    cursor: none;
+    transition: background 0.3s var(--ease), transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-primary:hover { background: transparent; transform: translateY(-2px); }
+  .btn-ghost {
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: transparent;
+    border: none;
+    cursor: none;
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    text-decoration: none;
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    transition: color 0.3s var(--ease);
+  }
+  .btn-ghost:hover { color: var(--text-light); }
+  .btn-ghost svg { transition: transform 0.3s var(--ease); }
+  .btn-ghost:hover svg { transform: translateX(4px); }
+
+  .hero-deco {
+    position: absolute;
+    bottom: -0.1em;
+    right: -0.05em;
+    font-family: 'Lora', serif;
+    font-weight: 400;
+    font-size: clamp(10rem, 22vw, 22rem);
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(74,111,165,0.07);
+    pointer-events: none;
+    z-index: 1;
+    letter-spacing: -0.04em;
+    user-select: none;
+  }
+
+  /* COORDINATE SYSTEM LINES — modernist art motif */
+  .hero-coord {
+    position: absolute;
+    bottom: 4rem;
+    right: 4rem;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.4rem;
+    opacity: 0;
+    animation: fadeIn 1s var(--ease) 2s forwards;
+  }
+  .hero-coord span {
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    color: rgba(255,255,255,0.15);
+    font-family: 'Inter', sans-serif;
+  }
+  .hero-coord-line {
+    width: 40px; height: 1px;
+    background: rgba(74,111,165,0.3);
+    align-self: flex-end;
+  }
+
+
+  .scroll-hint {
+    position: absolute; bottom: 3rem; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 0.75rem;
+    opacity: 0; animation: fadeIn 1s var(--ease) 1.8s forwards;
+  }
+  .scroll-hint span {
+    font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase;
+    color: rgba(255,255,255,0.25);
+  }
+  .scroll-line {
+    width: 1px; height: 48px;
+    background: linear-gradient(to bottom, rgba(74,111,165,0.6), transparent);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+
+  /* HOME SECTIONS */
+  .section-dark { background: var(--bg-dark); padding: 8rem 0; }
+  .section-light { background: var(--bg-light); padding: 8rem 0; color: var(--text-dark); }
+  .section-mid { background: #222; padding: 8rem 0; }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 4rem; }
+  .container-narrow { max-width: 800px; margin: 0 auto; padding: 0 4rem; }
+
+  .section-label {
+    font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 1.5rem;
+    display: block;
+  }
+  .section-light .section-label { color: var(--accent); }
+
+  .section-title {
+    font-family: 'Lora', serif; font-weight: 400;
+    font-size: clamp(2rem, 3.5vw, 3rem);
+    line-height: 1.2; letter-spacing: -0.01em;
+    margin-bottom: 1.5rem;
+  }
+  .section-light .section-title { color: var(--text-dark); }
+
+  .section-body {
+    font-weight: 300; font-size: 1rem; line-height: 1.9;
+    color: var(--muted); max-width: 540px;
+  }
+  .section-light .section-body { color: #555; }
+
+  /* STATS ROW */
+  .stats-row {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 0; border-top: 1px solid rgba(255,255,255,0.06);
+    margin-top: 6rem;
+  }
+  .stat-item {
+    padding: 3rem 2rem 3rem 0;
+    border-right: 1px solid rgba(255,255,255,0.06);
+  }
+  .stat-item:last-child { border-right: none; padding-right: 0; }
+  .stat-item:first-child { padding-left: 0; }
+  .stat-number {
+    font-family: 'Lora', serif; font-weight: 400;
+    font-size: 3rem; color: var(--text-light);
+    letter-spacing: -0.02em; display: block;
+    margin-bottom: 0.5rem;
+  }
+  .stat-label {
+    font-size: 0.75rem; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted);
+    font-weight: 400;
+  }
+
+  /* PRINCIPLES GRID */
+  .principles-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1px; background: rgba(255,255,255,0.05);
+    margin-top: 5rem;
+  }
+  .principle-card {
+    background: var(--bg-dark);
+    padding: 3rem;
+    position: relative;
+    transition: background 0.4s var(--ease);
+    overflow: hidden;
+  }
+  .principle-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0;
+    width: 2px; height: 0;
+    background: var(--accent);
+    transition: height 0.6s var(--ease);
+  }
+  .principle-card:hover::before { height: 100%; }
+  .principle-card:hover { background: #202020; }
+  .principle-num {
+    font-size: 0.65rem; letter-spacing: 0.2em;
+    color: var(--accent); margin-bottom: 2rem;
+    display: block;
+  }
+  .principle-title {
+    font-family: 'Lora', serif; font-weight: 400;
+    font-size: 1.25rem; color: var(--text-light);
+    margin-bottom: 1rem; line-height: 1.3;
+  }
+  .principle-body {
+    font-size: 0.875rem; font-weight: 300;
+    line-height: 1.8; color: var(--muted);
+  }
+
+  /* QUOTE SECTION */
+  .quote-section {
+    padding: 8rem 0;
+    background: var(--accent);
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .quote-section::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px,
+      transparent 1px, transparent 80px
+    );
+  }
+  .quote-text {
+    font-family: 'Lora', serif; font-weight: 400;
+    font-size: clamp(1.5rem, 3vw, 2.5rem);
+    line-height: 1.4; color: white;
+    max-width: 760px; margin: 0 auto;
+    position: relative; z-index: 1;
+    letter-spacing: -0.01em;
+  }
+
+  /* CAPABILITIES (Home light section) */
+  .capabilities-split {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 6rem; align-items: start;
+  }
+  .capabilities-list {
+    list-style: none; margin-top: 3rem;
+  }
+  .capabilities-list li {
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--divider);
+    display: flex; align-items: flex-start; gap: 1.5rem;
+    transition: padding-left 0.4s var(--ease);
+    cursor: none;
+  }
+  .capabilities-list li:hover { padding-left: 0.5rem; }
+  .cap-icon {
+    width: 32px; height: 32px; flex-shrink: 0;
+    border: 1px solid var(--divider);
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 2px;
+    transition: border-color 0.3s var(--ease), background 0.3s var(--ease);
+  }
+  li:hover .cap-icon { border-color: var(--accent); background: rgba(74,111,165,0.05); }
+  .cap-icon svg { color: var(--muted); transition: color 0.3s var(--ease); }
+  li:hover .cap-icon svg { color: var(--accent); }
+  .cap-text h4 {
+    font-size: 0.875rem; font-weight: 500;
+    color: var(--text-dark); margin-bottom: 0.25rem;
+    letter-spacing: 0.01em;
+  }
+  .cap-text p {
+    font-size: 0.8rem; font-weight: 300;
+    color: #777; line-height: 1.6;
+  }
+  .capabilities-visual {
+    position: sticky; top: 8rem;
+    height: 480px;
+    border: 1px solid var(--divider);
+    overflow: hidden;
+    background: var(--panel);
+  }
+  canvas#cap-canvas {
+    width: 100%; height: 100%;
+  }
+
+  /* ═══════════════════════════════════
+     PLATFORM PAGE
+  ═══════════════════════════════════ */
+  #page-platform { background: var(--bg-light); color: var(--text-dark); }
+
+  .platform-hero {
+    background: var(--bg-dark);
+    padding: 14rem 0 8rem;
+    position: relative; overflow: hidden;
+  }
+  .platform-hero-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 6rem; align-items: end;
+  }
+  .platform-hero h1 {
+    font-family: 'Lora', serif; font-weight: 400;
+    font-size: clamp(2.5rem, 4vw, 3.8rem);
+    line-height: 1.15; letter-spacing: -0.02em;
+    color: var(--text-light); margin-bottom: 1.5rem;
+  }
+  .platform-hero p {
+    font-weight: 300; font-size: 0.95rem; line-height: 1.9;
+    color: var(--muted);
+  }
+  .platform-hero-right {
+    display: flex; flex-direction: column; gap: 1px;
+    align-self: stretch; justify-content: flex-end;
+  }
+  .platform-metric {
+    padding: 1.25rem 1.5rem;
+    background: rgba(255,255,255,0.03);
+    border-left: 2px solid transparent;
+    transition: border-color 0.3s var(--ease), background 0.3s var(--ease);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .platform-metric:hover { border-color: var(--accent); background: rgba(255,255,255,0.05); }
+  .pm-label { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .pm-value { font-family: 'Lora', serif; font-size: 1.4rem; color: var(--text-light); }
+
+  .platform-layers {
+    padding: 8rem 0; background: var(--bg-light);
+  }
+  .layer-stack {
+    margin-top: 4rem;
+  }
+  .layer-item {
+    display: grid; grid-template-columns: 80px 1fr;
+    gap: 2.5rem;
+    padding: 2.5rem 0;
+    border-bottom: 1px solid var(--divider);
+    align-items: start;
+    transition: background 0.3s var(--ease);
+    cursor: none;
+  }
+  .layer-item:hover { background: rgba(74,111,165,0.03); }
+  .layer-num {
+    font-family: 'Lora', serif; font-weight: 400;
+    font-size: 2.5rem; color: var(--divider);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    transition: color 0.4s var(--ease);
+  }
+  .layer-item:hover .layer-num { color: var(--accent); }
+  .layer-content h3 {
+    font-size: 0.875rem; font-weight: 500;
+    letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--text-dark); margin-bottom: 0.75rem;
+  }
+  .layer-content p {
+    font-size: 0.9rem; font-weight: 300; line-height: 1.8;
+    color: #666; max-width: 580px;
+  }
+  .layer-tags {
+    display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem;
+  }
+  .tag {
+    font-size: 0.68rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted);
+    border: 1px solid var(--divider);
+    padding: 0.25rem 0.75rem;
+    transition: border-color 0.3s var(--ease), color 0.3s var(--ease);
+  }
+  .layer-item:hover .tag { border-color: rgba(74,111,165,0.4); color: var(--accent); }
+
+  /* ARCHITECTURE DIAGRAM */
+  .arch-section {
+    background: var(--bg-dark); padding: 8rem 0;
+  }
+  .arch-diagram {
+    margin-top: 4rem;
+    border: 1px solid rgba(255,255,255,0.06);
+    padding: 4rem;
+    position: relative;
+  }
+  .arch-row {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    gap: 1px; background: rgba(255,255,255,0.04);
+    margin-bottom: 1px;
+  }
+  .arch-cell {
+    background: var(--bg-dark);
+    padding: 1.5rem;
+    position: relative;
+    transition: background 0.3s var(--ease);
+    cursor: none;
+  }
+  .arch-cell:hover { background: #222; }
+  .arch-cell.accent-cell { background: rgba(74,111,165,0.08); }
+  .arch-cell.accent-cell:hover { background: rgba(74,111,165,0.15); }
+  .arch-cell-label {
+    font-size: 0.65rem; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted);
+    display: block; margin-bottom: 0.5rem;
+  }
+  .arch-cell-name {
+    font-size: 0.825rem; font-weight: 400;
+    color: var(--text-light);
+  }
+  .arch-cell.accent-cell .arch-cell-name { color: var(--accent); }
+
+  /* ═══════════════════════════════════
+     COMPANY PAGE
+  ═══════════════════════════════════ */
+  #page-company { background: var(--bg-light); }
+
+  .company-hero {
+    background: var(--bg-dark);
+    padding: 14rem 0 8rem;
+  }
+  .company-hero h1 {
+    font-family: 'Lora', serif; font-weight: 400;
+    font-size: clamp(3rem, 5vw, 4.5rem);
+    line-height: 1.1; letter-spacing: -0.02em;
+    color: var(--text-light);
+    max-width: 700px;
+  }
+  .company-hero h1 span { color: var(--accent); }
+  .company-hero p {
+    font-weight: 300; font-size: 1rem; line-height: 1.9;
+    color: var(--muted); max-width: 500px; margin-top: 2rem;
+  }
+
+  .about-split {
+    padding: 8rem 0; background: var(--bg-light);
+    display: grid;
+  }
+  .about-inner {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 8rem; align-items: start;
+  }
+  .about-text h2 {
+    font-family: 'Lora', serif; font-weight: 400;
+    font-size: 2.2rem; line-height: 1.25;
+    color: var(--text-dark); margin-bottom: 2rem;
+    letter-spacing: -0.01em;
+  }
+  .about-text p {
+    font-weight: 300; font-size: 0.95rem; line-height: 1.9;
+    color: #555; margin-bottom: 1.5rem;
+  }
+  .about-values {
+    padding-top: 2rem;
+  }
+  .value-item {
+    padding: 2rem 0;
+    border-bottom: 1px solid var(--divider);
+  }
+  .value-item:first-child { border-top: 1px solid var(--divider); }
+  .value-title {
+    font-size: 0.8rem; font-weight: 500; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--text-dark);
+    margin-bottom: 0.5rem;
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .value-title::before {
+    content: '';
+    display: block; width: 20px; height: 1px;
+    background: var(--accent);
+  }
+  .value-body {
+    font-size: 0.875rem; font-weight: 300; line-height: 1.8;
+    color: #666; padding-left: 2rem;
+  }
+
+  .team-section {
+    background: var(--bg-dark); padding: 8rem 0;
+  }
+  .leadership-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1px; background: rgba(255,255,255,0.04);
+    margin-top: 4rem;
+  }
+  .leader-card {
+    background: var(--bg-dark);
+    padding: 2.5rem;
+    transition: background 0.3s var(--ease);
+  }
+  .leader-card:hover { background: #202020; }
+  .leader-avatar {
+    width: 56px; height: 56px;
+    border: 1px solid rgba(255,255,255,0.08);
+    margin-bottom: 1.5rem;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Lora', serif; font-size: 1.1rem;
+    color: var(--accent);
+  }
+  .leader-name {
+    font-size: 0.95rem; font-weight: 400;
+    color: var(--text-light); margin-bottom: 0.25rem;
+  }
+  .leader-role {
+    font-size: 0.72rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 1.25rem;
+  }
+  .leader-bio {
+    font-size: 0.825rem; font-weight: 300; line-height: 1.7;
+    color: #666;
+  }
+
+  /* ═══════════════════════════════════
+     CONTACT PAGE
+  ═══════════════════════════════════ */
+  #page-contact { background: var(--bg-dark); min-height: 100vh; }
+
+  .contact-wrapper {
+    min-height: 100vh;
+    display: grid; grid-template-columns: 1fr 1fr;
+  }
+  .contact-left {
+    background: var(--bg-dark);
+    padding: 12rem 4rem 6rem;
+    display: flex; flex-direction: column; justify-content: space-between;
+    border-right: 1px solid rgba(255,255,255,0.05);
+  }
+  .contact-left h1 {
+    font-family: 'Lora', serif; font-weight: 400;
+    font-size: clamp(2.5rem, 3.5vw, 3.5rem);
+    line-height: 1.15; letter-spacing: -0.02em;
+    color: var(--text-light); margin-bottom: 1.5rem;
+  }
+  .contact-left p {
+    font-weight: 300; font-size: 0.95rem; line-height: 1.9;
+    color: var(--muted); max-width: 400px;
+  }
+  .contact-info {
+    margin-top: auto;
+  }
+  .contact-info-item {
+    padding: 1.5rem 0;
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+  .contact-info-item:last-child { border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .ci-label {
+    font-size: 0.65rem; letter-spacing: 0.18em;
+    text-transform: uppercase; color: var(--accent);
+    margin-bottom: 0.4rem; display: block;
+  }
+  .ci-value {
+    font-size: 0.9rem; font-weight: 300;
+    color: var(--text-light);
+  }
+  .contact-right {
+    background: #141414;
+    padding: 12rem 4rem 6rem;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .contact-form-label {
+    font-size: 0.65rem; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 3rem; display: block;
+  }
+  .form-group {
+    margin-bottom: 2.5rem; position: relative;
+  }
+  .form-group label {
+    display: block; font-size: 0.7rem; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 0.75rem;
+  }
+  .form-group input,
+  .form-group textarea,
+  .form-group select {
+    width: 100%;
+    background: transparent;
+    border: none; border-bottom: 1px solid rgba(255,255,255,0.1);
+    color: var(--text-light);
+    font-family: 'Inter', sans-serif; font-weight: 300; font-size: 0.95rem;
+    padding: 0.75rem 0;
+    outline: none; cursor: none;
+    transition: border-color 0.3s var(--ease);
+    appearance: none;
+  }
+  .form-group input:focus,
+  .form-group textarea:focus,
+  .form-group select:focus { border-color: var(--accent); }
+  .form-group textarea { resize: none; height: 80px; }
+  .form-group select option { background: #141414; }
+  .form-submit {
+    margin-top: 1rem;
+    display: flex; align-items: center; gap: 2rem;
+  }
+  .btn-submit {
+    font-size: 0.78rem; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--text-light);
+    background: var(--accent); border: none;
+    padding: 1rem 2.5rem; cursor: none;
+    font-family: 'Inter', sans-serif; font-weight: 400;
+    transition: background 0.3s var(--ease), transform 0.3s var(--ease);
+    position: relative; overflow: hidden;
+  }
+  .btn-submit:hover { background: #3d5e8a; transform: translateY(-2px); }
+  .form-note {
+    font-size: 0.72rem; font-weight: 300;
+    color: #555; line-height: 1.6;
+    max-width: 220px;
+  }
+
+  /* FOOTER */
+  footer {
+    background: #111; padding: 4rem;
+    display: flex; justify-content: space-between; align-items: center;
+    border-top: 1px solid rgba(255,255,255,0.04);
+  }
+  .footer-logo {
+    font-family: 'Lora', serif; font-weight: 400;
+    font-size: 1.1rem; color: var(--accent);
+    letter-spacing: 0.03em;
+  }
+  .footer-copy {
+    font-size: 0.72rem; color: #444; font-weight: 300;
+    letter-spacing: 0.05em;
+  }
+  .footer-links {
+    display: flex; gap: 2rem; list-style: none;
+  }
+  .footer-links a {
+    font-size: 0.72rem; color: #444; text-decoration: none;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    transition: color 0.3s var(--ease);
+  }
+  .footer-links a:hover { color: var(--muted); }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    to { opacity: 1; }
+  }
+  @keyframes scrollPulse {
+    0%, 100% { opacity: 0.3; transform: scaleY(1); }
+    50% { opacity: 1; transform: scaleY(1.1); }
+  }
+
+  /* REVEAL ON SCROLL */
+  .reveal {
+    opacity: 0; transform: translateY(20px);
+    transition: opacity 0.9s var(--ease), transform 0.9s var(--ease);
+  }
+  .reveal.visible {
+    opacity: 1; transform: translateY(0);
+  }
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+  .reveal-delay-4 { transition-delay: 0.4s; }
+  .reveal-delay-5 { transition-delay: 0.5s; }
+
+  /* SECTOR MARQUEE */
+  .sector-marquee-wrap {
+    overflow: hidden;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    background: #141414;
+    padding: 1.25rem 0;
+  }
+  .sector-marquee {
+    display: flex;
+    gap: 2.5rem;
+    align-items: center;
+    white-space: nowrap;
+    animation: marquee 32s linear infinite;
+    width: max-content;
+  }
+  .sector-marquee span {
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #444;
+    font-weight: 400;
+  }
+  .sector-marquee .dot-sep {
+    color: var(--accent);
+    letter-spacing: 0;
+  }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* SECTORS SECTION */
+  .sectors-section { padding: 8rem 0; }
+  .sectors-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr;
+    gap: 8rem;
+    align-items: start;
+  }
+  .sector-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: rgba(255,255,255,0.04);
+  }
+  .sector-card {
+    background: var(--bg-dark);
+    padding: 2.5rem;
+    transition: background 0.4s var(--ease);
+    position: relative;
+    overflow: hidden;
+  }
+  .sector-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 0; height: 1px;
+    background: var(--accent);
+    transition: width 0.6s var(--ease);
+  }
+  .sector-card:hover::after { width: 100%; }
+  .sector-card:hover { background: #1e1e1e; }
+  .sector-card-num {
+    display: block;
+    font-size: 1rem;
+    color: var(--accent);
+    margin-bottom: 1.25rem;
+    font-family: 'Lora', serif;
+  }
+  .sector-card h3 {
+    font-family: 'Lora', serif;
+    font-weight: 400;
+    font-size: 1.05rem;
+    color: var(--text-light);
+    margin-bottom: 1rem;
+    line-height: 1.3;
+  }
+  .sector-card p {
+    font-size: 0.825rem;
+    font-weight: 300;
+    line-height: 1.85;
+    color: var(--muted);
+  }
+  @media (max-width: 900px) {
+    .sectors-grid { grid-template-columns: 1fr; gap: 4rem; }
+    .sector-cards { grid-template-columns: 1fr; }
+  }
+
+  /* DIVIDER */
+  hr.rule {
+    border: none; border-top: 1px solid rgba(255,255,255,0.06);
+    margin: 0;
+  }
+  hr.rule-light { border-top: 1px solid var(--divider); }
+
+  /* ROTATING TAGLINE */
+  .rotating-tagline {
+    position: relative;
+    height: 2.2em;
+    overflow: visible;
+  }
+  .tagline-item {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%) translateY(14px);
+    width: max-content;
+    max-width: 520px;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 0.8s var(--ease), transform 0.8s var(--ease);
+    white-space: nowrap;
+  }
+  .tagline-item.active {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .tagline-item.exit {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-14px);
+  }
+
+  /* STATUS INDICATOR */
+  .status-bar {
+    background: #111; padding: 0.65rem 4rem;
+    display: flex; align-items: center; gap: 0.75rem;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 0.68rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: #444;
+  }
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%; background: #2d9e5f;
+    animation: pulse 3s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    nav { padding: 1.5rem 2rem; }
+    nav.scrolled { padding: 1rem 2rem; }
+    .nav-links { display: none; }
+    .container, .container-narrow { padding: 0 2rem; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .principles-grid { grid-template-columns: 1fr; }
+    .capabilities-split { grid-template-columns: 1fr; }
+    .capabilities-visual { display: none; }
+    .platform-hero-grid { grid-template-columns: 1fr; gap: 3rem; }
+    .arch-row { grid-template-columns: repeat(3, 1fr); }
+    .about-inner { grid-template-columns: 1fr; gap: 4rem; }
+    .leadership-grid { grid-template-columns: 1fr; }
+    .contact-wrapper { grid-template-columns: 1fr; }
+    .contact-left { padding: 10rem 2rem 4rem; }
+    .contact-right { padding: 4rem 2rem 6rem; }
+    footer { flex-direction: column; gap: 2rem; text-align: center; }
+  }
+  /* ═══════════════════════════════════
+     PRODUCTS PAGE
+  ═══════════════════════════════════ */
+  #page-products { background: var(--bg-dark); }
+
+  .products-hero {
+    background: var(--bg-dark);
+    padding: 14rem 0 6rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .products-hero::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 55%;
+    height: 100%;
+    background: linear-gradient(135deg, transparent 40%, rgba(74,111,165,0.03) 100%);
+    pointer-events: none;
+  }
+  .products-hero-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8rem;
+    align-items: end;
+  }
+  .products-hero h1 {
+    font-family: 'Lora', serif;
+    font-weight: 400;
+    font-size: clamp(2.5rem, 4vw, 4rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--text-light);
+    margin-bottom: 1.5rem;
+  }
+  .products-hero p {
+    font-weight: 300;
+    font-size: 0.95rem;
+    line-height: 1.9;
+    color: var(--muted);
+    max-width: 440px;
+  }
+  .products-hero-right {
+    padding-bottom: 0.5rem;
+  }
+  .ph-index-list {
+    list-style: none;
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+  .ph-index-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.25rem 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    cursor: pointer;
+    transition: padding-left 0.4s var(--ease);
+  }
+  .ph-index-item:hover { padding-left: 0.75rem; }
+  .ph-index-name {
+    font-family: 'Lora', serif;
+    font-size: 1.1rem;
+    color: var(--text-light);
+    letter-spacing: 0.01em;
+  }
+  .ph-index-tag {
+    font-size: 0.65rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  /* PRODUCT BLOCKS */
+  .product-block {
+    position: relative;
+    overflow: hidden;
+  }
+  .product-block-dark { background: var(--bg-dark); }
+  .product-block-mid { background: #161616; }
+  .product-block-alt { background: #111; }
+
+  .product-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8rem;
+    align-items: start;
+    padding: 8rem 0;
+  }
+  .product-inner.reverse { direction: rtl; }
+  .product-inner.reverse > * { direction: ltr; }
+
+  .product-code-tag {
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1.5rem;
+    display: block;
+    font-family: 'Inter', monospace;
+  }
+  .product-name {
+    font-family: 'Lora', serif;
+    font-weight: 400;
+    font-size: clamp(2.5rem, 4vw, 3.8rem);
+    color: var(--text-light);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.4rem;
+    position: relative;
+    display: inline-block;
+  }
+  .product-name-deco {
+    position: absolute;
+    top: -0.5em;
+    right: -0.6em;
+    font-size: 0.35em;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    opacity: 0.7;
+    font-family: 'Inter', sans-serif;
+    font-weight: 300;
+  }
+  .product-tagline {
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
+    color: rgba(248,248,248,0.35);
+    margin-bottom: 2.5rem;
+    font-style: italic;
+    font-family: 'Lora', serif;
+  }
+  .product-desc {
+    font-weight: 300;
+    font-size: 0.95rem;
+    line-height: 1.95;
+    color: var(--muted);
+    margin-bottom: 2.5rem;
+  }
+  .product-partners {
+    margin-bottom: 2.5rem;
+  }
+  .product-partners-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #444;
+    margin-bottom: 0.75rem;
+    display: block;
+  }
+  .partner-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .partner-chip {
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-light);
+    border: 1px solid rgba(255,255,255,0.1);
+    padding: 0.35rem 0.85rem;
+    transition: border-color 0.3s var(--ease), color 0.3s var(--ease), background 0.3s var(--ease);
+  }
+  .partner-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .partner-chip.primary-partner {
+    border-color: rgba(74,111,165,0.5);
+    color: var(--accent);
+    background: rgba(74,111,165,0.06);
+  }
+
+  .product-spec-grid {
+    margin-top: 2rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: rgba(255,255,255,0.04);
+  }
+  .product-spec-item {
+    background: var(--bg-dark);
+    padding: 1.25rem 1.5rem;
+    transition: background 0.3s var(--ease);
+  }
+  .product-block-mid .product-spec-item { background: #161616; }
+  .product-block-alt .product-spec-item { background: #111; }
+  .product-spec-item:hover { background: #1e1e1e; }
+  .psi-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #444;
+    margin-bottom: 0.35rem;
+    display: block;
+  }
+  .psi-value {
+    font-size: 0.825rem;
+    color: var(--text-light);
+    font-weight: 300;
+    line-height: 1.5;
+  }
+
+  /* PRODUCT VISUAL PANEL */
+  .product-visual {
+    position: sticky;
+    top: 8rem;
+    height: 480px;
+    border: 1px solid rgba(255,255,255,0.05);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .product-visual canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* LARGE PRODUCT LETTER — modernist deco */
+  .product-deco-letter {
+    position: absolute;
+    bottom: -0.1em;
+    right: -0.05em;
+    font-family: 'Lora', serif;
+    font-weight: 400;
+    font-size: clamp(12rem, 25vw, 28rem);
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(74,111,165,0.06);
+    pointer-events: none;
+    z-index: 0;
+    letter-spacing: -0.04em;
+    user-select: none;
+    transition: -webkit-text-stroke 0.6s var(--ease);
+  }
+  .product-block:hover .product-deco-letter {
+    -webkit-text-stroke: 1px rgba(74,111,165,0.11);
+  }
+  .product-inner { position: relative; z-index: 1; }
+
+  /* CLIENTS / AGENCIES SECTION */
+  .agencies-section {
+    background: #0d0d0d;
+    padding: 8rem 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .agencies-section::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, transparent, var(--accent), transparent);
+    opacity: 0.3;
+  }
+  .agencies-header {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8rem;
+    margin-bottom: 5rem;
+  }
+  .agencies-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: rgba(255,255,255,0.04);
+  }
+  .agency-group {
+    background: #0d0d0d;
+    padding: 2.5rem;
+    transition: background 0.4s var(--ease);
+  }
+  .agency-group:hover { background: #131313; }
+  .agency-group-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1.5rem;
+    display: block;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid rgba(74,111,165,0.15);
+  }
+  .agency-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .agency-list li {
+    font-size: 0.8rem;
+    font-weight: 300;
+    color: #666;
+    line-height: 1.4;
+    padding-left: 0.75rem;
+    border-left: 1px solid rgba(255,255,255,0.06);
+    transition: color 0.3s var(--ease), border-color 0.3s var(--ease);
+  }
+  .agency-group:hover .agency-list li {
+    color: #888;
+    border-left-color: rgba(74,111,165,0.2);
+  }
+
+  /* PRODUCT PAGE QUOTE STRIP */
+  .product-quote-strip {
+    background: var(--accent);
+    padding: 5rem 0;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .product-quote-strip::before {
+    content: 'GBR';
+    position: absolute;
+    right: 4rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'Lora', serif;
+    font-size: 8rem;
+    color: rgba(255,255,255,0.05);
+    letter-spacing: 0.1em;
+    pointer-events: none;
+  }
+  .product-quote-strip p {
+    font-family: 'Lora', serif;
+    font-weight: 400;
+    font-size: clamp(1.2rem, 2.5vw, 2rem);
+    color: white;
+    max-width: 700px;
+    margin: 0 auto;
+    line-height: 1.5;
+  }
+
+  /* ENHANCED ANIMATIONS */
+  @keyframes fadeSlideLeft {
+    from { opacity: 0; transform: translateX(-20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes scanLine {
+    0% { top: -2px; }
+    100% { top: 100%; }
+  }
+
+  /* PRODUCT VISUAL EFFECTS */
+  .product-visual-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.15) 2px,
+      rgba(0,0,0,0.15) 4px
+    );
+    opacity: 0.4;
+    z-index: 2;
+  }
+  .product-visual-scan {
+    position: absolute;
+    left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(74,111,165,0.4), transparent);
+    animation: scanLine 4s linear infinite;
+    z-index: 3;
+  }
+  .product-visual-corner {
+    position: absolute;
+    z-index: 4;
+  }
+  .product-visual-corner.tl { top: 1rem; left: 1rem; }
+  .product-visual-corner.br { bottom: 1rem; right: 1rem; }
+  .product-visual-corner span {
+    display: block;
+    font-size: 0.55rem;
+    letter-spacing: 0.15em;
+    color: rgba(74,111,165,0.5);
+    text-transform: uppercase;
+    font-family: 'Inter', monospace;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 900px) {
+    .products-hero-inner { grid-template-columns: 1fr; gap: 4rem; }
+    .product-inner { grid-template-columns: 1fr; gap: 4rem; padding: 6rem 0; }
+    .product-inner.reverse { direction: ltr; }
+    .agencies-header { grid-template-columns: 1fr; gap: 3rem; }
+    .agencies-grid { grid-template-columns: 1fr; }
+  }
+
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursor-ring"></div>
+
+<!-- STATUS BAR -->
+<div class="status-bar">
+  <span class="status-dot"></span>
+  All systems operational · 99.998% uptime · Last incident: 147 days ago
+</div>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="#" class="logo" onclick="showPage('home')">Typhon<span class="logo-dot">.</span></a>
+  <ul class="nav-links">
+    <li><a href="#" onclick="showPage('home')">Overview</a></li>
+    <li><a href="#" onclick="showPage('platform')">Platform</a></li>
+    <li><a href="#" onclick="showPage('products')">Products</a></li>
+    <li><a href="#" onclick="showPage('company')">Company</a></li>
+  </ul>
+  <button class="nav-cta" onclick="showPage('products')">Our Products</button>
+</nav>
+
+<!-- ═══════════════════════ HOME PAGE ═══════════════════════ -->
+<div id="page-home" class="page active">
+
+  <!-- HERO -->
+  <section class="hero">
+    <canvas id="network"></canvas>
+    <div class="hero-content">
+      <p class="hero-eyebrow">Defence · Police · Government · Critical Infrastructure</p>
+      <h1 class="hero-title">
+        Systems that operate<br>
+        <em>without ambiguity.</em>
+      </h1>
+      <p class="hero-sub-static">Built for the environments where failure carries consequence.</p>
+      <p class="hero-sub rotating-tagline">
+        <span class="tagline-item active">Infrastructure that scales with demand, not assumptions.</span>
+        <span class="tagline-item">Coordination at infrastructure scale.</span>
+        <span class="tagline-item">Precision without compromise.</span>
+        <span class="tagline-item">Execution without uncertainty.</span>
+        <span class="tagline-item">Systems that respond in real time, under load.</span>
+        <span class="tagline-item">Engineered for deterministic behaviour.</span>
+      </p>
+      <div class="hero-actions">
+        <a href="#" class="btn-primary" onclick="showPage('platform')">Explore the Platform</a>
+        <a href="#" class="btn-ghost" onclick="showPage('company')">
+          About Typhon
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.2"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+    <div class="scroll-hint">
+      <span>Scroll</span>
+      <div class="scroll-line"></div>
+    </div>
+    <div class="hero-deco">T.</div>
+    <div class="hero-coord">
+      <span>51.5074° N · 0.1278° W</span>
+      <div class="hero-coord-line"></div>
+      <span>TYP-CORE · v4.2.1</span>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="section-dark">
+    <div class="container">
+      <div class="reveal">
+        <span class="section-label">Cleared for deployment</span>
+        <h2 class="section-title">Engineered for environments<br>where failure carries consequence.</h2>
+        <p class="section-body">Typhon provides coordination and control infrastructure to defence agencies, police forces, and government operators. It operates beneath the application layer — managing state, sequencing execution, and maintaining consistency under sustained load and adversarial conditions.</p>
+      </div>
+      <div class="stats-row">
+        <div class="stat-item reveal reveal-delay-1">
+          <span class="stat-number">99.998%</span>
+          <span class="stat-label">Uptime SLA</span>
+        </div>
+        <div class="stat-item reveal reveal-delay-2">
+          <span class="stat-number">&lt;2ms</span>
+          <span class="stat-label">Coordination Latency</span>
+        </div>
+        <div class="stat-item reveal reveal-delay-3">
+          <span class="stat-number">10<sup style="font-size:1.5rem">9</sup></span>
+          <span class="stat-label">Events / Second</span>
+        </div>
+        <div class="stat-item reveal reveal-delay-4">
+          <span class="stat-number">147</span>
+          <span class="stat-label">Days Since Last Incident</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRINCIPLES -->
+  <section class="section-mid">
+    <div class="container">
+      <span class="section-label reveal">Design principles</span>
+      <h2 class="section-title reveal">What we mean by control.</h2>
+      <div class="principles-grid">
+        <div class="principle-card reveal reveal-delay-1">
+          <span class="principle-num">01</span>
+          <h3 class="principle-title">Deterministic by Design</h3>
+          <p class="principle-body">Every execution path is defined. No probabilistic fallbacks. No silent degradation. The system either executes correctly or it tells you why it did not.</p>
+        </div>
+        <div class="principle-card reveal reveal-delay-2">
+          <span class="principle-num">02</span>
+          <h3 class="principle-title">Composable Coordination</h3>
+          <p class="principle-body">Primitives that combine without friction. Typhon's coordination layer is designed to nest — from single-node orchestration to multi-region consensus, the model is identical.</p>
+        </div>
+        <div class="principle-card reveal reveal-delay-3">
+          <span class="principle-num">03</span>
+          <h3 class="principle-title">Full Observability</h3>
+          <p class="principle-body">State is always visible. With full observability into execution graphs, dependency chains, and resource allocation, nothing operates in the dark.</p>
+        </div>
+        <div class="principle-card reveal reveal-delay-4">
+          <span class="principle-num">04</span>
+          <h3 class="principle-title">Failure-Hardened</h3>
+          <p class="principle-body">Designed for the moments when the network partitions, when nodes fail, when demand spikes without warning. Typhon does not recover — it never stops working.</p>
+        </div>
+        <div class="principle-card reveal reveal-delay-5">
+          <span class="principle-num">05</span>
+          <h3 class="principle-title">Minimal Surface Area</h3>
+          <p class="principle-body">Complexity is the enemy of reliability. Typhon exposes only what is necessary. Every interface is deliberate. Every abstraction earns its place.</p>
+        </div>
+        <div class="principle-card reveal reveal-delay-5">
+          <span class="principle-num">06</span>
+          <h3 class="principle-title">Auditability First</h3>
+          <p class="principle-body">Every decision, every state transition, every coordination event — logged, signed, and retrievable. Built for environments that require proof of correctness.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTOR MARQUEE — modernist type art -->
+  <div class="sector-marquee-wrap">
+    <div class="sector-marquee">
+      <span>Defence</span><span class="dot-sep">·</span>
+      <span>Intelligence</span><span class="dot-sep">·</span>
+      <span>Policing</span><span class="dot-sep">·</span>
+      <span>Border Control</span><span class="dot-sep">·</span>
+      <span>Emergency Services</span><span class="dot-sep">·</span>
+      <span>Critical National Infrastructure</span><span class="dot-sep">·</span>
+      <span>Government Operations</span><span class="dot-sep">·</span>
+      <span>Defence</span><span class="dot-sep">·</span>
+      <span>Intelligence</span><span class="dot-sep">·</span>
+      <span>Policing</span><span class="dot-sep">·</span>
+      <span>Border Control</span><span class="dot-sep">·</span>
+      <span>Emergency Services</span><span class="dot-sep">·</span>
+      <span>Critical National Infrastructure</span><span class="dot-sep">·</span>
+      <span>Government Operations</span><span class="dot-sep">·</span>
+    </div>
+  </div>
+
+  <!-- SECTORS / WHO WE SERVE -->
+  <section class="section-dark sectors-section">
+    <div class="container">
+      <div class="sectors-grid">
+        <div class="sector-intro reveal">
+          <span class="section-label">Operational contexts</span>
+          <h2 class="section-title">Built for the agencies<br>that cannot afford to stop.</h2>
+          <p class="section-body" style="margin-top:1.5rem;">Typhon is deployed in environments where a coordination failure is not a support ticket — it is an operational incident. Our software is used by defence contractors, law enforcement agencies, and government infrastructure operators across multiple jurisdictions.</p>
+        </div>
+        <div class="sector-cards">
+          <div class="sector-card reveal reveal-delay-1">
+            <span class="sector-card-num">—</span>
+            <h3>Defence &amp; Military</h3>
+            <p>Coordination infrastructure for command-and-control systems, logistics networks, and mission-critical communications. Operates in air-gapped, classified, and forward-deployed environments. Certified for use on UK MOD and NATO-adjacent infrastructure.</p>
+          </div>
+          <div class="sector-card reveal reveal-delay-2">
+            <span class="sector-card-num">—</span>
+            <h3>Law Enforcement</h3>
+            <p>Real-time coordination for national policing operations, border control, and inter-agency response. Manages high-throughput event streams with full auditability and chain-of-custody logging. Deployed with UK Home Office contractors and international law enforcement partners.</p>
+          </div>
+          <div class="sector-card reveal reveal-delay-3">
+            <span class="sector-card-num">—</span>
+            <h3>Government &amp; Intelligence</h3>
+            <p>Secure coordination fabric for national infrastructure operators, intelligence-adjacent workflows, and cross-departmental data pipelines. Policy-as-code enforcement, HSM-backed key management, and identity federation for closed-network deployments.</p>
+          </div>
+          <div class="sector-card reveal reveal-delay-4">
+            <span class="sector-card-num">—</span>
+            <h3>Critical Infrastructure</h3>
+            <p>Designed for power grids, water treatment, transport control, and communications networks operating under NCSC and sector-specific regulatory frameworks. Typhon operates in the control plane — not the application layer.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUOTE -->
+  <div class="quote-section reveal">
+    <p class="quote-text">"Infrastructure should be invisible until you need to see it — and when you do, every answer should already be there."</p>
+  </div>
+
+  <!-- CAPABILITIES -->
+  <section class="section-light">
+    <div class="container">
+      <div class="capabilities-split">
+        <div>
+          <span class="section-label reveal" style="color:var(--accent)">What Typhon does</span>
+          <h2 class="section-title reveal" style="color:var(--text-dark)">Coordination across<br>every layer of your stack.</h2>
+          <p class="section-body reveal">Typhon operates as the connective tissue between your services, datastores, and execution environments — providing a single coordination plane with full auditability and deterministic guarantees.</p>
+          <ul class="capabilities-list">
+            <li class="reveal reveal-delay-1">
+              <div class="cap-icon">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1" y="1" width="5" height="5" stroke="currentColor" stroke-width="1.2"/><rect x="8" y="1" width="5" height="5" stroke="currentColor" stroke-width="1.2"/><rect x="1" y="8" width="5" height="5" stroke="currentColor" stroke-width="1.2"/><rect x="8" y="8" width="5" height="5" stroke="currentColor" stroke-width="1.2"/></svg>
+              </div>
+              <div class="cap-text">
+                <h4>Distributed State Management</h4>
+                <p>Consistent state across nodes under partition, load, and failure — with linearisable reads and serialisable writes.</p>
+              </div>
+            </li>
+            <li class="reveal reveal-delay-2">
+              <div class="cap-icon">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.2"/><path d="M7 4v3l2.5 1.5" stroke="currentColor" stroke-width="1.2"/></svg>
+              </div>
+              <div class="cap-text">
+                <h4>Execution Scheduling</h4>
+                <p>Dependency-aware task scheduling with backpressure, rate limiting, and priority lanes built into the execution engine.</p>
+              </div>
+            </li>
+            <li class="reveal reveal-delay-3">
+              <div class="cap-icon">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M7 2v10" stroke="currentColor" stroke-width="1.2"/><circle cx="7" cy="7" r="2" stroke="currentColor" stroke-width="1.2"/></svg>
+              </div>
+              <div class="cap-text">
+                <h4>Consensus Primitives</h4>
+                <p>Leader election, distributed locks, and barrier synchronisation — composable and auditable at every level.</p>
+              </div>
+            </li>
+            <li class="reveal reveal-delay-4">
+              <div class="cap-icon">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 7h2l2-4 3 8 2-6 1 2h2" stroke="currentColor" stroke-width="1.2"/></svg>
+              </div>
+              <div class="cap-text">
+                <h4>Real-Time Observability</h4>
+                <p>Execution graphs, dependency traces, and health telemetry — streamed in real time with full historical retention.</p>
+              </div>
+            </li>
+            <li class="reveal reveal-delay-5">
+              <div class="cap-icon">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 4h10M2 7h10M2 10h6" stroke="currentColor" stroke-width="1.2"/></svg>
+              </div>
+              <div class="cap-text">
+                <h4>Policy-Driven Access Control</h4>
+                <p>Fine-grained control over who can see, modify, and execute — enforced at the coordination layer, not the application layer.</p>
+              </div>
+            </li>
+          </ul>
+        </div>
+        <div>
+          <div class="capabilities-visual">
+            <canvas id="cap-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA STRIP -->
+  <section class="section-dark" style="padding:6rem 0; text-align:center;">
+    <div class="container-narrow">
+      <span class="section-label reveal">Qualified operators</span>
+      <h2 class="section-title reveal" style="margin-bottom:1.5rem;">Typhon is not a general-purpose product.<br>It is built for specific environments.</h2>
+      <p class="reveal" style="color:var(--muted);font-size:0.9rem;line-height:1.9;max-width:500px;margin:0 auto 3rem;">Deployment is restricted to vetted government, defence, and law enforcement organisations. If your mission requires infrastructure that does not fail, speak to an engineer.</p>
+      <div class="reveal" style="display:flex;gap:1.5rem;justify-content:center;flex-wrap:wrap;">
+        <a href="#" class="btn-primary" onclick="showPage('platform')" style="">View the Platform</a>
+        <a href="#" class="btn-primary" onclick="showPage('company')" style="background:transparent;border-color:rgba(255,255,255,0.15);">About the Company</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span class="footer-logo">Typhon<span class="logo-dot">.</span></span>
+    <span class="footer-copy">© 2025 Typhon Systems. All rights reserved.</span>
+    <ul class="footer-links">
+      <li><a href="#">Privacy</a></li>
+      <li><a href="#">Security</a></li>
+      <li><a href="#">Status</a></li>
+    </ul>
+  </footer>
+</div>
+
+<!-- ═══════════════════════ PLATFORM PAGE ═══════════════════════ -->
+<div id="page-platform" class="page">
+
+  <section class="platform-hero">
+    <div class="container">
+      <div class="platform-hero-grid">
+        <div>
+          <span class="section-label reveal" style="color:var(--accent)">The Platform</span>
+          <h1 class="reveal">Coordination infrastructure<br>engineered for<br>deterministic behaviour.</h1>
+          <p class="reveal" style="margin-top:1.5rem;color:var(--muted);font-size:0.95rem;line-height:1.9;max-width:460px;">Typhon is not an orchestrator. It is not a workflow engine. It is the substrate on which reliable systems are built — providing coordination guarantees that hold under adversarial conditions.</p>
+        </div>
+        <div class="platform-hero-right reveal">
+          <div class="platform-metric">
+            <span class="pm-label">Coordination Model</span>
+            <span class="pm-value">Raft Consensus</span>
+          </div>
+          <div class="platform-metric">
+            <span class="pm-label">Consistency Guarantee</span>
+            <span class="pm-value">Linearisable</span>
+          </div>
+          <div class="platform-metric">
+            <span class="pm-label">Failure Tolerance</span>
+            <span class="pm-value">f = ⌊(n−1)/2⌋</span>
+          </div>
+          <div class="platform-metric">
+            <span class="pm-label">Write Latency (p99)</span>
+            <span class="pm-value">&lt; 4ms</span>
+          </div>
+          <div class="platform-metric">
+            <span class="pm-label">Throughput</span>
+            <span class="pm-value">1.2M ops/sec</span>
+          </div>
+          <div class="platform-metric">
+            <span class="pm-label">Deployment Model</span>
+            <span class="pm-value">On-prem / VPC</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LAYER STACK -->
+  <section class="platform-layers">
+    <div class="container">
+      <span class="section-label reveal">Architecture</span>
+      <h2 class="section-title reveal" style="color:var(--text-dark)">The coordination stack,<br>layer by layer.</h2>
+      <div class="layer-stack">
+        <div class="layer-item reveal">
+          <span class="layer-num">01</span>
+          <div class="layer-content">
+            <h3>Consensus Layer</h3>
+            <p>The foundation. A Raft-based consensus engine designed for low-latency operation in high-throughput environments. Handles leader election, log replication, and membership changes without external dependencies. All operations are serialised, signed, and append-only.</p>
+            <div class="layer-tags">
+              <span class="tag">Raft</span>
+              <span class="tag">Log Replication</span>
+              <span class="tag">Membership</span>
+              <span class="tag">Linearisable Reads</span>
+            </div>
+          </div>
+        </div>
+        <div class="layer-item reveal reveal-delay-1">
+          <span class="layer-num">02</span>
+          <div class="layer-content">
+            <h3>State Management</h3>
+            <p>A versioned key-value store with support for complex data structures, transactional updates, and watch-based notification. Built for the coordination primitives — not general-purpose storage. State mutations are atomic, consistent, and isolated by design.</p>
+            <div class="layer-tags">
+              <span class="tag">MVCC</span>
+              <span class="tag">Transactions</span>
+              <span class="tag">Watches</span>
+              <span class="tag">Compaction</span>
+            </div>
+          </div>
+        </div>
+        <div class="layer-item reveal reveal-delay-2">
+          <span class="layer-num">03</span>
+          <div class="layer-content">
+            <h3>Coordination Primitives</h3>
+            <p>Distributed locks, barriers, semaphores, and leases — built directly on the consensus layer. Each primitive carries TTL guarantees, automatic expiry, and re-entry semantics. Composable. Auditable. Correct under partition.</p>
+            <div class="layer-tags">
+              <span class="tag">Distributed Locks</span>
+              <span class="tag">Barriers</span>
+              <span class="tag">Leader Election</span>
+              <span class="tag">Semaphores</span>
+            </div>
+          </div>
+        </div>
+        <div class="layer-item reveal reveal-delay-3">
+          <span class="layer-num">04</span>
+          <div class="layer-content">
+            <h3>Execution Engine</h3>
+            <p>Dependency-aware task scheduling with backpressure controls and priority lane isolation. Supports DAG-based execution graphs with conditional branches, retry policies with exponential backoff, and circuit breakers at every edge. Designed for deterministic behaviour at scale.</p>
+            <div class="layer-tags">
+              <span class="tag">DAG Execution</span>
+              <span class="tag">Backpressure</span>
+              <span class="tag">Circuit Breakers</span>
+              <span class="tag">Priority Lanes</span>
+            </div>
+          </div>
+        </div>
+        <div class="layer-item reveal reveal-delay-4">
+          <span class="layer-num">05</span>
+          <div class="layer-content">
+            <h3>Observability Plane</h3>
+            <p>Full execution telemetry with structured event logs, distributed traces, and health metrics — streamed in real time to your existing observability stack or Typhon's native dashboard. Every event is signed and tamper-evident. Retention is configurable. Access is audited.</p>
+            <div class="layer-tags">
+              <span class="tag">OpenTelemetry</span>
+              <span class="tag">Structured Logs</span>
+              <span class="tag">Health Metrics</span>
+              <span class="tag">Trace Export</span>
+            </div>
+          </div>
+        </div>
+        <div class="layer-item reveal reveal-delay-5">
+          <span class="layer-num">06</span>
+          <div class="layer-content">
+            <h3>Access &amp; Policy</h3>
+            <p>Fine-grained RBAC with policy-as-code. Every operation carries an identity. Permissions are evaluated at the coordination layer — not delegated to the application. Supports hardware security modules for key management and integrates with existing identity providers.</p>
+            <div class="layer-tags">
+              <span class="tag">RBAC</span>
+              <span class="tag">Policy-as-Code</span>
+              <span class="tag">HSM Support</span>
+              <span class="tag">Identity Federation</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARCHITECTURE GRID -->
+  <section class="arch-section">
+    <div class="container">
+      <span class="section-label reveal">Deployment</span>
+      <h2 class="section-title reveal">Designed for the environments<br>you already operate in.</h2>
+      <div class="arch-diagram reveal">
+        <div class="arch-row">
+          <div class="arch-cell" style="grid-column: span 5; padding: 1rem 1.5rem; background: rgba(74,111,165,0.05); border-bottom: 1px solid rgba(255,255,255,0.04);">
+            <span class="arch-cell-label">Client Layer</span>
+          </div>
+        </div>
+        <div class="arch-row">
+          <div class="arch-cell"><span class="arch-cell-label">SDK</span><span class="arch-cell-name">Go Client</span></div>
+          <div class="arch-cell"><span class="arch-cell-label">SDK</span><span class="arch-cell-name">Rust Client</span></div>
+          <div class="arch-cell"><span class="arch-cell-label">SDK</span><span class="arch-cell-name">Python Client</span></div>
+          <div class="arch-cell"><span class="arch-cell-label">SDK</span><span class="arch-cell-name">Java Client</span></div>
+          <div class="arch-cell"><span class="arch-cell-label">API</span><span class="arch-cell-name">gRPC / REST</span></div>
+        </div>
+        <div class="arch-row">
+          <div class="arch-cell accent-cell" style="grid-column: span 5; padding: 1.25rem 1.5rem;">
+            <span class="arch-cell-label">Typhon Coordination Plane</span>
+            <span class="arch-cell-name">Gateway · Auth · Rate Control · Load Balancing</span>
+          </div>
+        </div>
+        <div class="arch-row">
+          <div class="arch-cell accent-cell"><span class="arch-cell-label">Core</span><span class="arch-cell-name">Consensus</span></div>
+          <div class="arch-cell accent-cell"><span class="arch-cell-label">Core</span><span class="arch-cell-name">State Store</span></div>
+          <div class="arch-cell accent-cell"><span class="arch-cell-label">Core</span><span class="arch-cell-name">Scheduler</span></div>
+          <div class="arch-cell accent-cell"><span class="arch-cell-label">Core</span><span class="arch-cell-name">Policy Engine</span></div>
+          <div class="arch-cell accent-cell"><span class="arch-cell-label">Core</span><span class="arch-cell-name">Telemetry</span></div>
+        </div>
+        <div class="arch-row">
+          <div class="arch-cell"><span class="arch-cell-label">Persistence</span><span class="arch-cell-name">WAL / Snapshots</span></div>
+          <div class="arch-cell"><span class="arch-cell-label">Replication</span><span class="arch-cell-name">Multi-region</span></div>
+          <div class="arch-cell"><span class="arch-cell-label">Export</span><span class="arch-cell-name">OpenTelemetry</span></div>
+          <div class="arch-cell"><span class="arch-cell-label">Identity</span><span class="arch-cell-name">OIDC / SAML</span></div>
+          <div class="arch-cell"><span class="arch-cell-label">Keys</span><span class="arch-cell-name">HSM / Vault</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="section-light" style="text-align:center;">
+    <div class="container-narrow">
+      <span class="section-label reveal" style="color:var(--accent)">Next steps</span>
+      <h2 class="section-title reveal" style="color:var(--text-dark)">Detailed documentation<br>available on request.</h2>
+      <p class="reveal" style="color:#666;font-size:0.95rem;line-height:1.9;margin: 0 auto 3rem;max-width:480px;font-weight:300;">Typhon is deployed in production environments where the cost of failure is measured in systems, not metrics. Access to the full technical specification requires a brief qualification conversation.</p>
+      <div class="reveal">
+        <a href="#" class="btn-primary" onclick="showPage('company')" style="border:1px solid var(--accent);">Request Technical Documentation</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span class="footer-logo">Typhon<span class="logo-dot">.</span></span>
+    <span class="footer-copy">© 2025 Typhon Systems. All rights reserved.</span>
+    <ul class="footer-links">
+      <li><a href="#">Privacy</a></li>
+      <li><a href="#">Security</a></li>
+      <li><a href="#">Status</a></li>
+    </ul>
+  </footer>
+</div>
+
+<!-- ═══════════════════════ COMPANY PAGE ═══════════════════════ -->
+<div id="page-company" class="page">
+
+  <section class="company-hero">
+    <div class="container">
+      <span class="section-label reveal" style="color:var(--accent)">About Typhon</span>
+      <h1 class="reveal">Built by people who have<br>operated at <span>infrastructure scale.</span></h1>
+      <p class="reveal">We did not build Typhon because we saw a market opportunity. We built it because the infrastructure we needed to run large-scale systems reliably did not exist in the form it needed to.</p>
+    </div>
+  </section>
+
+  <section class="about-split">
+    <div class="container">
+      <div class="about-inner">
+        <div class="about-text">
+          <h2 class="reveal">The problem was not technology. It was coordination.</h2>
+          <p class="reveal">Distributed systems fail in predictable ways — but most infrastructure tooling treats failure as an edge case rather than a design constraint. The result is systems that work under normal conditions and become unpredictable exactly when it matters most.</p>
+          <p class="reveal">Typhon was designed from the assumption that failure is constant. Every architectural decision flows from that premise: consensus before convenience, correctness before performance, auditability before opacity.</p>
+          <p class="reveal">We work with organisations that operate critical infrastructure — where the consequences of a coordination failure are not a degraded user experience, but a real-world event with real-world consequences. We build accordingly.</p>
+          <div class="reveal" style="margin-top:3rem;">
+            <a href="#" class="btn-primary" onclick="showPage('company')">Work with us</a>
+          </div>
+        </div>
+        <div class="about-values">
+          <div class="value-item reveal">
+            <p class="value-title">Correctness over convenience</p>
+            <p class="value-body">We do not make engineering decisions that trade correctness for velocity. Infrastructure must be correct before it is fast. It must be fast before it is convenient.</p>
+          </div>
+          <div class="value-item reveal reveal-delay-1">
+            <p class="value-title">Auditability as a requirement</p>
+            <p class="value-body">Every system we build must be inspectable — not as an afterthought, but as a first-class property. If you cannot see what a system is doing, you cannot trust it.</p>
+          </div>
+          <div class="value-item reveal reveal-delay-2">
+            <p class="value-title">Minimal interface surface</p>
+            <p class="value-body">Complexity is where failures hide. Every interface we expose must earn its existence. We remove more than we add.</p>
+          </div>
+          <div class="value-item reveal reveal-delay-3">
+            <p class="value-title">Long-horizon thinking</p>
+            <p class="value-body">Infrastructure decisions compound. We build for the system as it will exist in five years, not the system as it exists today.</p>
+          </div>
+          <div class="value-item reveal reveal-delay-4">
+            <p class="value-title">Operated, not just deployed</p>
+            <p class="value-body">We run Typhon ourselves, in production, for real workloads. Every guarantee we offer is one we hold ourselves to.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEAM -->
+  <section class="team-section">
+    <div class="container">
+      <span class="section-label reveal">Leadership</span>
+      <h2 class="section-title reveal">The people who built it.</h2>
+      <div class="leadership-grid">
+        <div class="leader-card reveal">
+          <div class="leader-avatar">E</div>
+          <p class="leader-name">Elena Vassiliev</p>
+          <p class="leader-role">Chief Executive Officer</p>
+          <p class="leader-bio">Previously led infrastructure engineering at scale across financial systems and critical national infrastructure. Twelve years operating distributed systems in environments where correctness is non-negotiable.</p>
+        </div>
+        <div class="leader-card reveal reveal-delay-1">
+          <div class="leader-avatar">D</div>
+          <p class="leader-name">Dominic Achebe</p>
+          <p class="leader-role">Chief Technology Officer</p>
+          <p class="leader-bio">Consensus systems researcher and former principal engineer at a large-scale storage infrastructure company. Co-authored the distributed locking protocol that underpins the Typhon coordination layer.</p>
+        </div>
+        <div class="leader-card reveal reveal-delay-2">
+          <div class="leader-avatar">M</div>
+          <p class="leader-name">Mira Sundaram</p>
+          <p class="leader-role">Head of Engineering</p>
+          <p class="leader-bio">Systems engineer with a background in real-time control systems and fault-tolerant networking. Responsible for the execution engine and observability subsystems.</p>
+        </div>
+        <div class="leader-card reveal reveal-delay-3">
+          <div class="leader-avatar">J</div>
+          <p class="leader-name">Jonas Reiter</p>
+          <p class="leader-role">Head of Security</p>
+          <p class="leader-bio">Former adversarial security researcher. Designed the access control and audit architecture. Specialises in threat modelling for infrastructure systems under sustained attack.</p>
+        </div>
+        <div class="leader-card reveal reveal-delay-4">
+          <div class="leader-avatar">A</div>
+          <p class="leader-name">Amara Osei</p>
+          <p class="leader-role">Head of Customer Engineering</p>
+          <p class="leader-bio">Twelve years in infrastructure deployment across defence, utilities, and financial services. Works directly with customers through production deployment and operational onboarding.</p>
+        </div>
+        <div class="leader-card reveal reveal-delay-5">
+          <div class="leader-avatar">T</div>
+          <p class="leader-name">Thomas Lindqvist</p>
+          <p class="leader-role">Head of Research</p>
+          <p class="leader-bio">Formal verification researcher. Responsible for the correctness proofs underlying Typhon's consensus implementation and the formal specification of all coordination primitives.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="quote-section reveal">
+    <p class="quote-text">"We did not set out to build a product. We set out to solve a problem that was costing people something they could not get back."</p>
+  </div>
+
+  <footer>
+    <span class="footer-logo">Typhon<span class="logo-dot">.</span></span>
+    <span class="footer-copy">© 2025 Typhon Systems. All rights reserved.</span>
+    <ul class="footer-links">
+      <li><a href="#">Privacy</a></li>
+      <li><a href="#">Security</a></li>
+      <li><a href="#">Status</a></li>
+    </ul>
+  </footer>
+</div>
+
+
+<!-- ═══════════════════════ PRODUCTS PAGE ═══════════════════════ -->
+<div id="page-products" class="page">
+
+  <!-- HERO -->
+  <section class="products-hero">
+    <div class="container">
+      <div class="products-hero-inner">
+        <div>
+          <span class="section-label reveal" style="color:var(--accent)">Product Suite</span>
+          <h1 class="reveal">Three systems.<br>One purpose.</h1>
+          <p class="reveal" style="margin-top:1.5rem;">Typhon's product suite covers coordination, encryption, and governance — built exclusively for government, defence, and law enforcement operators. Each product is designed to function independently and compose without friction.</p>
+          <p class="reveal" style="margin-top:1rem;">Primary contracted partner: <span style="color:var(--text-light);font-weight:400;">Commonwealth of Great Britain.</span></p>
+        </div>
+        <div class="products-hero-right reveal">
+          <ul class="ph-index-list">
+            <li class="ph-index-item" onclick="document.getElementById('prod-kingfisher').scrollIntoView({behavior:'smooth'})">
+              <span class="ph-index-name">Kingfisher</span>
+              <span class="ph-index-tag">Systems Integration</span>
+            </li>
+            <li class="ph-index-item" onclick="document.getElementById('prod-enigma').scrollIntoView({behavior:'smooth'})">
+              <span class="ph-index-name">Enigma</span>
+              <span class="ph-index-tag">Encryption</span>
+            </li>
+            <li class="ph-index-item" onclick="document.getElementById('prod-codex').scrollIntoView({behavior:'smooth'})">
+              <span class="ph-index-name">Codex</span>
+              <span class="ph-index-tag">Governance</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRODUCT: KINGFISHER -->
+  <div class="product-block product-block-dark" id="prod-kingfisher">
+    <div class="product-deco-letter">K</div>
+    <div class="container">
+      <div class="product-inner">
+        <div>
+          <span class="product-code-tag reveal">TYP-KF · Military Systems Integration</span>
+          <h2 class="product-name reveal">Kingfisher<span class="product-name-deco">v3.1</span></h2>
+          <p class="product-tagline reveal">Coordination without borders. Command without ambiguity.</p>
+          <p class="product-desc reveal">Kingfisher is Typhon's military systems integration platform — designed to allow disparate defence and operational systems to communicate, synchronise, and coordinate without requiring common architecture. It operates as a translation and coordination fabric between legacy command systems, modern digital infrastructure, and field-deployed platforms, providing a unified operational picture with full auditability across all data flows.</p>
+          <p class="product-desc reveal">Where interoperability solutions create dependency, Kingfisher creates coherence. Each system retains its own data model; Kingfisher handles the translation, sequencing, and state reconciliation at the coordination layer.</p>
+          <div class="product-partners reveal">
+            <span class="product-partners-label">Contracted operators</span>
+            <div class="partner-chips">
+              <span class="partner-chip primary-partner">Commonwealth of Great Britain</span>
+              <span class="partner-chip">Federal Republic of Germany</span>
+              <span class="partner-chip">Republic of Cheoiya</span>
+            </div>
+          </div>
+          <div class="product-spec-grid reveal">
+            <div class="product-spec-item">
+              <span class="psi-label">Integration Model</span>
+              <span class="psi-value">Protocol-agnostic translation layer</span>
+            </div>
+            <div class="product-spec-item">
+              <span class="psi-label">Deployment</span>
+              <span class="psi-value">Air-gapped · Forward-deployed · VPC</span>
+            </div>
+            <div class="product-spec-item">
+              <span class="psi-label">Classification Support</span>
+              <span class="psi-value">OFFICIAL · SECRET · TOP SECRET</span>
+            </div>
+            <div class="product-spec-item">
+              <span class="psi-label">Latency (p99)</span>
+              <span class="psi-value">&lt; 6ms cross-system coordination</span>
+            </div>
+            <div class="product-spec-item">
+              <span class="psi-label">Audit Trail</span>
+              <span class="psi-value">Immutable · Signed · Tamper-evident</span>
+            </div>
+            <div class="product-spec-item">
+              <span class="psi-label">NATO Compatibility</span>
+              <span class="psi-value">APP-6 · Link 16 · BMS Interfaces</span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="product-visual reveal">
+            <div class="product-visual-overlay"></div>
+            <div class="product-visual-scan"></div>
+            <div class="product-visual-corner tl">
+              <span>SYS: KINGFISHER</span>
+              <span>STATUS: NOMINAL</span>
+            </div>
+            <div class="product-visual-corner br">
+              <span>NODE MESH · ACTIVE</span>
+            </div>
+            <canvas id="kf-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUOTE STRIP -->
+  <div class="product-quote-strip">
+    <p>"Primary infrastructure contractor to the Commonwealth of Great Britain — across defence, intelligence, policing, and critical national infrastructure."</p>
+  </div>
+
+  <!-- PRODUCT: ENIGMA -->
+  <div class="product-block product-block-mid" id="prod-enigma">
+    <div class="product-deco-letter">E</div>
+    <div class="container">
+      <div class="product-inner reverse">
+        <div>
+          <span class="product-code-tag reveal">TYP-EN · Cryptographic Communications</span>
+          <h2 class="product-name reveal">Enigma<span class="product-name-deco">v2.4</span></h2>
+          <p class="product-tagline reveal">Every message is different. Every key exists once.</p>
+          <p class="product-desc reveal">Enigma is Typhon's encrypted communications layer — built for government and defence operators who require cryptographic guarantees beyond standard TLS. Each message is encrypted using a randomly generated one-time AES session key. That key is then hardened with a 40-character random sequence and live environmental data — temperature, weather condition, humidity, and wind — which are used to derive shift patterns and transformation offsets that are unique to that message at that moment in time.</p>
+          <p class="product-desc reveal">The session key itself is wrapped with the recipient's public key and transmitted alongside the ciphertext. Decryption is automatic for authorised recipients. No key is ever reused. No two messages share the same transformation matrix.</p>
+          <p class="product-desc reveal">The result is a system with no stable pattern surface — not because the cipher is obscured, but because the entropy sources are genuinely non-repeating.</p>
+          <div class="product-partners reveal">
+            <span class="product-partners-label">Contracted operators</span>
+            <div class="partner-chips">
+              <span class="partner-chip primary-partner">Commonwealth of Great Britain</span>
+            </div>
+          </div>
+          <div class="product-spec-grid reveal">
+            <div class="product-spec-item" style="background:#161616">
+              <span class="psi-label">Base Cipher</span>
+              <span class="psi-value">AES-256 · One-time session keys</span>
+            </div>
+            <div class="product-spec-item" style="background:#161616">
+              <span class="psi-label">Key Hardening</span>
+              <span class="psi-value">40-char random sequence + environmental entropy</span>
+            </div>
+            <div class="product-spec-item" style="background:#161616">
+              <span class="psi-label">Entropy Sources</span>
+              <span class="psi-value">Temp · Humidity · Wind · Atmospheric pressure</span>
+            </div>
+            <div class="product-spec-item" style="background:#161616">
+              <span class="psi-label">Key Transport</span>
+              <span class="psi-value">RSA-4096 public key wrapping</span>
+            </div>
+            <div class="product-spec-item" style="background:#161616">
+              <span class="psi-label">Key Reuse</span>
+              <span class="psi-value">Zero — each session key is destroyed post-use</span>
+            </div>
+            <div class="product-spec-item" style="background:#161616">
+              <span class="psi-label">Certification</span>
+              <span class="psi-value">NCSC-reviewed · FIPS 140-3 aligned</span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="product-visual reveal">
+            <div class="product-visual-overlay"></div>
+            <div class="product-visual-scan" style="animation-duration:3s;animation-direction:reverse;"></div>
+            <div class="product-visual-corner tl">
+              <span>SYS: ENIGMA</span>
+              <span>KEYS: ROTATING</span>
+            </div>
+            <div class="product-visual-corner br">
+              <span>ENTROPY · ACTIVE</span>
+            </div>
+            <canvas id="en-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRODUCT: CODEX -->
+  <div class="product-block product-block-alt" id="prod-codex">
+    <div class="product-deco-letter">C</div>
+    <div class="container">
+      <div class="product-inner">
+        <div>
+          <span class="product-code-tag reveal">TYP-CX · Governance Infrastructure</span>
+          <h2 class="product-name reveal">Codex<span class="product-name-deco">v1.8</span></h2>
+          <p class="product-tagline reveal">A complete state, in a single framework.</p>
+          <p class="product-desc reveal">Codex is a modular, all-in-one governance system designed to allow operators to design, run, and audit a complete institutional structure from the ground up. It provides the infrastructure to define constitutional frameworks, structure legislative and executive branches, create ministries and agencies, draft and track legislation, manage judicial processes and case records, and optionally handle budgets, elections, diplomatic records, and defence portfolios.</p>
+          <p class="product-desc reveal">Everything is organised, linked, and persistent in a single unified framework — with full version control, audit trails, and access-controlled visibility at every level. Codex is not a document management system. It is a structured model of institutional authority, with enforced relationships between laws, decisions, actors, and outcomes.</p>
+          <p class="product-desc reveal">Used by British government operators for oversight, compliance logging, legislative tracking, and inter-agency accountability across classified and unclassified environments.</p>
+          <div class="product-partners reveal">
+            <span class="product-partners-label">Contracted operators</span>
+            <div class="partner-chips">
+              <span class="partner-chip primary-partner">Commonwealth of Great Britain</span>
+            </div>
+          </div>
+          <div class="product-spec-grid reveal">
+            <div class="product-spec-item" style="background:#111">
+              <span class="psi-label">Core Modules</span>
+              <span class="psi-value">Constitution · Legislature · Executive · Judiciary</span>
+            </div>
+            <div class="product-spec-item" style="background:#111">
+              <span class="psi-label">Optional Modules</span>
+              <span class="psi-value">Budget · Elections · Diplomacy · Defence</span>
+            </div>
+            <div class="product-spec-item" style="background:#111">
+              <span class="psi-label">Data Model</span>
+              <span class="psi-value">Linked entities · Full relational persistence</span>
+            </div>
+            <div class="product-spec-item" style="background:#111">
+              <span class="psi-label">Audit</span>
+              <span class="psi-value">Immutable log · Signed decisions · Chain of authority</span>
+            </div>
+            <div class="product-spec-item" style="background:#111">
+              <span class="psi-label">Access Control</span>
+              <span class="psi-value">Institutional RBAC · Classification tiers</span>
+            </div>
+            <div class="product-spec-item" style="background:#111">
+              <span class="psi-label">Deployment</span>
+              <span class="psi-value">Sovereign cloud · Air-gapped · On-premises</span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="product-visual reveal">
+            <div class="product-visual-overlay"></div>
+            <div class="product-visual-scan" style="animation-duration:5s;"></div>
+            <div class="product-visual-corner tl">
+              <span>SYS: CODEX</span>
+              <span>FRAMEWORK: LOADED</span>
+            </div>
+            <div class="product-visual-corner br">
+              <span>GOVERNANCE · ACTIVE</span>
+            </div>
+            <canvas id="cx-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AGENCIES / CLIENTS -->
+  <section class="agencies-section">
+    <div class="container">
+      <div class="agencies-header">
+        <div>
+          <span class="section-label reveal" style="color:var(--accent)">Deployed with</span>
+          <h2 class="section-title reveal">The agencies<br>that operate Typhon.</h2>
+        </div>
+        <div>
+          <p class="reveal" style="color:var(--muted);font-size:0.9rem;line-height:1.9;padding-top:1rem;">Typhon products are active across British defence, intelligence, policing, government, and infrastructure operations. The following represents current and contracted deployment contexts. Not all partnerships are disclosed.</p>
+        </div>
+      </div>
+      <div class="agencies-grid">
+        <div class="agency-group reveal">
+          <span class="agency-group-label">Defence &amp; Military</span>
+          <ul class="agency-list">
+            <li>Ministry of Defence</li>
+            <li>British Army · British Navy · RAF</li>
+            <li>Defence Intelligence Directorate</li>
+            <li>Strategic Command</li>
+            <li>Joint Forces Cyber Group</li>
+            <li>Defence Digital Service</li>
+            <li>Special Forces Command</li>
+            <li>Joint Expeditionary Force HQ</li>
+          </ul>
+        </div>
+        <div class="agency-group reveal reveal-delay-1">
+          <span class="agency-group-label">Intelligence Community</span>
+          <ul class="agency-list">
+            <li>MI5 — Security Service</li>
+            <li>MI6 — Secret Intelligence Service</li>
+            <li>GCHQ</li>
+            <li>Joint Intelligence Committee</li>
+            <li>National Cyber Security Centre</li>
+            <li>Counter Terrorism Command (SO15)</li>
+          </ul>
+        </div>
+        <div class="agency-group reveal reveal-delay-2">
+          <span class="agency-group-label">Policing &amp; Internal Security</span>
+          <ul class="agency-list">
+            <li>Metropolitan Police Service</li>
+            <li>National Crime Agency</li>
+            <li>Counter Terrorism Policing Network</li>
+            <li>Regional Organised Crime Units</li>
+            <li>Border Force</li>
+            <li>Civil Nuclear Constabulary</li>
+          </ul>
+        </div>
+        <div class="agency-group reveal reveal-delay-3">
+          <span class="agency-group-label">Government &amp; Executive</span>
+          <ul class="agency-list">
+            <li>Cabinet Office</li>
+            <li>Prime Minister's Office</li>
+            <li>Ministry of Justice</li>
+            <li>Home Office</li>
+            <li>Ministry of Foreign Affairs</li>
+            <li>Government Communications Service</li>
+          </ul>
+        </div>
+        <div class="agency-group reveal reveal-delay-4">
+          <span class="agency-group-label">Emergency &amp; Civil Response</span>
+          <ul class="agency-list">
+            <li>National Resilience Directorate</li>
+            <li>Civil Contingencies Secretariat</li>
+            <li>NHS Emergency Coordination Units</li>
+            <li>Maritime &amp; Coastguard Agency</li>
+            <li>Disaster Response Task Forces</li>
+          </ul>
+        </div>
+        <div class="agency-group reveal reveal-delay-5">
+          <span class="agency-group-label">Infrastructure &amp; International</span>
+          <ul class="agency-list">
+            <li>National Grid Security Authority</li>
+            <li>Space Command / Orbital Systems</li>
+            <li>Commonwealth Defence Council</li>
+            <li>Joint Commonwealth Intelligence Board</li>
+            <li>Allied Maritime Command</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span class="footer-logo">Typhon<span class="logo-dot">.</span></span>
+    <span class="footer-copy">© 2025 Typhon Systems. All rights reserved.</span>
+    <ul class="footer-links">
+      <li><a href="#">Privacy</a></li>
+      <li><a href="#">Security</a></li>
+      <li><a href="#">Status</a></li>
+    </ul>
+  </footer>
+</div>
+
+<script>
+// PAGE ROUTING
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  window.scrollTo(0, 0);
+  // Re-trigger reveals for the new page
+  setTimeout(setupReveals, 50);
+  // Update nav scroll state
+  updateNav();
+}
+
+// CURSOR
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursor.style.left = mx + 'px';
+  cursor.style.top = my + 'px';
+});
+
+function animRing() {
+  rx += (mx - rx) * 0.12;
+  ry += (my - ry) * 0.12;
+  ring.style.left = rx + 'px';
+  ring.style.top = ry + 'px';
+  requestAnimationFrame(animRing);
+}
+animRing();
+
+// NAV SCROLL
+const nav = document.getElementById('nav');
+function updateNav() {
+  if (window.scrollY > 60) nav.classList.add('scrolled');
+  else nav.classList.remove('scrolled');
+}
+window.addEventListener('scroll', updateNav);
+
+// REVEAL ON SCROLL
+function setupReveals() {
+  const reveals = document.querySelectorAll('.page.active .reveal');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+  reveals.forEach(el => {
+    el.classList.remove('visible');
+    observer.observe(el);
+  });
+}
+setupReveals();
+
+// TAGLINE ROTATOR
+const taglines = document.querySelectorAll('.tagline-item');
+let tIdx = 0;
+if (taglines.length > 0) {
+  setInterval(() => {
+    taglines[tIdx].classList.remove('active');
+    taglines[tIdx].classList.add('exit');
+    setTimeout(() => taglines[tIdx].classList.remove('exit'), 900);
+    tIdx = (tIdx + 1) % taglines.length;
+    taglines[tIdx].classList.add('active');
+  }, 3400);
+}
+
+// HERO NETWORK CANVAS
+(function() {
+  const canvas = document.getElementById('network');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W, H, nodes = [], mouse = { x: -1000, y: -1000 };
+
+  function resize() {
+    W = canvas.width = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+  }
+
+  function initNodes() {
+    nodes = [];
+    const count = Math.floor((W * H) / 16000);
+    for (let i = 0; i < count; i++) {
+      nodes.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.18,
+        vy: (Math.random() - 0.5) * 0.18,
+        r: Math.random() * 1.5 + 0.5
+      });
+    }
+  }
+
+  canvas.parentElement.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    mouse.x = e.clientX - rect.left;
+    mouse.y = e.clientY - rect.top;
+  });
+  canvas.parentElement.addEventListener('mouseleave', () => { mouse.x = -1000; mouse.y = -1000; });
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    const maxDist = 160;
+
+    nodes.forEach(n => {
+      n.x += n.vx; n.y += n.vy;
+      if (n.x < 0 || n.x > W) n.vx *= -1;
+      if (n.y < 0 || n.y > H) n.vy *= -1;
+    });
+
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const dx = nodes[i].x - nodes[j].x;
+        const dy = nodes[i].y - nodes[j].y;
+        const d = Math.sqrt(dx*dx + dy*dy);
+        if (d < maxDist) {
+          const alpha = (1 - d / maxDist) * 0.35;
+          ctx.strokeStyle = `rgba(74,111,165,${alpha})`;
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.moveTo(nodes[i].x, nodes[i].y);
+          ctx.lineTo(nodes[j].x, nodes[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+
+    nodes.forEach(n => {
+      const dx = n.x - mouse.x;
+      const dy = n.y - mouse.y;
+      const d = Math.sqrt(dx*dx + dy*dy);
+      const glow = d < 100 ? 1 : 0.5;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(74,111,165,${glow})`;
+      ctx.fill();
+    });
+
+    requestAnimationFrame(draw);
+  }
+
+  resize(); initNodes(); draw();
+  window.addEventListener('resize', () => { resize(); initNodes(); });
+})();
+
+// CAPABILITY PANEL CANVAS
+(function() {
+  const canvas = document.getElementById('cap-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W, H, t = 0;
+
+  function resize() {
+    W = canvas.width = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+  }
+
+  const grid = [];
+  const COLS = 7, ROWS = 6;
+
+  function initGrid() {
+    grid.length = 0;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        grid.push({
+          cx: (c + 0.5) * (W / COLS),
+          cy: (r + 0.5) * (H / ROWS),
+          phase: Math.random() * Math.PI * 2,
+          active: Math.random() > 0.6
+        });
+      }
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    t += 0.008;
+
+    // Draw edges
+    for (let i = 0; i < grid.length; i++) {
+      if (!grid[i].active) continue;
+      for (let j = i + 1; j < grid.length; j++) {
+        if (!grid[j].active) continue;
+        const dx = grid[i].cx - grid[j].cx;
+        const dy = grid[i].cy - grid[j].cy;
+        const d = Math.sqrt(dx*dx + dy*dy);
+        if (d < W / COLS * 1.6) {
+          const alpha = Math.sin(t + grid[i].phase) * 0.08 + 0.08;
+          ctx.strokeStyle = `rgba(74,111,165,${alpha})`;
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(grid[i].cx, grid[i].cy);
+          ctx.lineTo(grid[j].cx, grid[j].cy);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Draw nodes
+    grid.forEach(n => {
+      if (!n.active) return;
+      const pulse = Math.sin(t + n.phase);
+      const r = 2 + pulse * 0.8;
+      const alpha = 0.4 + pulse * 0.2;
+      ctx.beginPath();
+      ctx.arc(n.cx, n.cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(74,111,165,${alpha})`;
+      ctx.fill();
+    });
+
+    // Travelling signal
+    const sig = (t * 40) % (W + 80) - 40;
+    ctx.strokeStyle = 'rgba(74,111,165,0.12)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(sig, 0);
+    ctx.lineTo(sig, H);
+    ctx.stroke();
+
+    requestAnimationFrame(draw);
+  }
+
+  resize(); initGrid(); draw();
+  window.addEventListener('resize', () => { resize(); initGrid(); });
+})();
+
+// Expose for nav links
+window.showPage = showPage;
+
+// ─── KINGFISHER CANVAS — multi-node mesh coordination ───
+(function() {
+  const canvas = document.getElementById('kf-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W, H, t = 0;
+  const nodes = [];
+  const NCOUNT = 14;
+
+  function resize() {
+    W = canvas.width = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+  }
+
+  function init() {
+    nodes.length = 0;
+    // Clusters: 3 groups simulating different systems
+    const clusters = [
+      { cx: W * 0.2, cy: H * 0.35, label: 'CMD' },
+      { cx: W * 0.5, cy: H * 0.6,  label: 'KF' },
+      { cx: W * 0.8, cy: H * 0.3,  label: 'FLD' }
+    ];
+    clusters.forEach((cl, ci) => {
+      for (let i = 0; i < 4; i++) {
+        const angle = (i / 4) * Math.PI * 2 + ci * 0.8;
+        const r = 55 + Math.random() * 25;
+        nodes.push({
+          x: cl.cx + Math.cos(angle) * r,
+          y: cl.cy + Math.sin(angle) * r,
+          cluster: ci,
+          phase: Math.random() * Math.PI * 2,
+          label: cl.label,
+          ox: cl.cx + Math.cos(angle) * r,
+          oy: cl.cy + Math.sin(angle) * r,
+          vx: (Math.random() - 0.5) * 0.3,
+          vy: (Math.random() - 0.5) * 0.3,
+        });
+      }
+    });
+    // Central Kingfisher hub
+    nodes.push({ x: W * 0.5, cy: H * 0.5, cluster: 3, phase: 0, label: 'KF', ox: W*0.5, oy: H*0.5, vx:0, vy:0, x: W*0.5, y: H*0.5 });
+    nodes.push({ x: W * 0.5, y: H * 0.5, cluster: 3, phase: 0, label: 'KF', ox: W*0.5, oy: H*0.5, vx:0, vy:0 });
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    t += 0.006;
+
+    // Update positions — gentle drift
+    nodes.forEach(n => {
+      n.x += n.vx; n.y += n.vy;
+      if (Math.abs(n.x - n.ox) > 20) n.vx *= -1;
+      if (Math.abs(n.y - n.oy) > 20) n.vy *= -1;
+    });
+
+    const colors = ['rgba(74,111,165,', 'rgba(100,140,190,', 'rgba(60,95,150,'];
+
+    // Inter-cluster connections (through hub)
+    const hub = nodes[nodes.length - 1];
+    nodes.forEach((n, i) => {
+      if (i === nodes.length - 1) return;
+      const pulse = (Math.sin(t * 1.5 + n.phase) + 1) / 2;
+      const alpha = 0.06 + pulse * 0.12;
+      ctx.strokeStyle = `rgba(74,111,165,${alpha})`;
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(n.x, n.y);
+      ctx.lineTo(hub.x, hub.y);
+      ctx.stroke();
+
+      // Travelling data packet
+      const progress = ((t * 0.5 + n.phase) % 1);
+      const px = n.x + (hub.x - n.x) * progress;
+      const py = n.y + (hub.y - n.y) * progress;
+      ctx.beginPath();
+      ctx.arc(px, py, 1.5, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(74,111,165,${0.3 + pulse * 0.4})`;
+      ctx.fill();
+    });
+
+    // Intra-cluster connections
+    for (let i = 0; i < nodes.length - 1; i++) {
+      for (let j = i + 1; j < nodes.length - 1; j++) {
+        if (nodes[i].cluster !== nodes[j].cluster) continue;
+        const dx = nodes[i].x - nodes[j].x;
+        const dy = nodes[i].y - nodes[j].y;
+        const d = Math.sqrt(dx*dx + dy*dy);
+        if (d < 90) {
+          ctx.strokeStyle = `rgba(74,111,165,${(1 - d/90) * 0.2})`;
+          ctx.lineWidth = 0.5;
+          ctx.beginPath();
+          ctx.moveTo(nodes[i].x, nodes[i].y);
+          ctx.lineTo(nodes[j].x, nodes[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Nodes
+    nodes.forEach((n, i) => {
+      const pulse = (Math.sin(t + n.phase) + 1) / 2;
+      const isHub = (i === nodes.length - 1);
+      const r = isHub ? 4 + pulse * 1.5 : 2.5 + pulse * 0.8;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = isHub ? `rgba(74,111,165,${0.8 + pulse * 0.2})` : colors[n.cluster % 3] + (0.4 + pulse * 0.3) + ')';
+      ctx.fill();
+      if (isHub) {
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, r + 6 + pulse * 4, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(74,111,165,${0.08 + pulse * 0.06})`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    });
+
+    requestAnimationFrame(draw);
+  }
+
+  resize(); init(); draw();
+  window.addEventListener('resize', () => { resize(); init(); });
+})();
+
+// ─── ENIGMA CANVAS — encryption particle field ───
+(function() {
+  const canvas = document.getElementById('en-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W, H, t = 0;
+  const chars = '01ABCDEFα β γ δ ε ∑ ∏ ⊕ ⊗ ≡ ≈ →';
+  const particles = [];
+
+  function resize() {
+    W = canvas.width = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+    initParticles();
+  }
+
+  function initParticles() {
+    particles.length = 0;
+    for (let i = 0; i < 60; i++) {
+      particles.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        char: chars[Math.floor(Math.random() * chars.length)],
+        opacity: Math.random() * 0.4 + 0.05,
+        size: Math.random() * 8 + 8,
+        speed: Math.random() * 0.4 + 0.1,
+        phase: Math.random() * Math.PI * 2,
+        encrypted: Math.random() > 0.5,
+      });
+    }
+  }
+
+  // Draw vertical cipher streams
+  const streams = [];
+  function initStreams() {
+    streams.length = 0;
+    const count = Math.floor(W / 28);
+    for (let i = 0; i < count; i++) {
+      streams.push({
+        x: i * 28 + 14,
+        y: Math.random() * H,
+        speed: 0.5 + Math.random() * 1,
+        chars: Array.from({length: 16}, () => chars[Math.floor(Math.random() * chars.length)]),
+        opacity: 0.03 + Math.random() * 0.04,
+      });
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    t += 0.008;
+
+    // Background streams
+    streams.forEach(s => {
+      s.y += s.speed;
+      if (s.y > H + 200) { s.y = -200; s.chars = Array.from({length:16}, () => chars[Math.floor(Math.random()*chars.length)]); }
+      s.chars.forEach((ch, i) => {
+        ctx.font = `300 10px 'Inter', monospace`;
+        ctx.fillStyle = `rgba(74,111,165,${s.opacity * (1 - i/s.chars.length)})`;
+        ctx.fillText(ch, s.x, s.y - i * 14);
+      });
+    });
+
+    // Key exchange visual — two circles meeting
+    const cx = W * 0.5, cy = H * 0.5;
+    const r1x = cx - 80 + Math.sin(t * 0.6) * 20;
+    const r2x = cx + 80 - Math.sin(t * 0.6) * 20;
+
+    ctx.beginPath();
+    ctx.arc(r1x, cy, 55, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(74,111,165,0.12)`;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(r2x, cy, 55, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(74,111,165,0.12)`;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Intersection highlight
+    const overlap = Math.max(0, (r1x + 55) - (r2x - 55));
+    if (overlap > 0) {
+      const grad = ctx.createLinearGradient(r2x - 55, cy - 55, r1x + 55, cy + 55);
+      grad.addColorStop(0, 'transparent');
+      grad.addColorStop(0.5, `rgba(74,111,165,0.08)`);
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.fill();
+    }
+
+    // Orbital key particles
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2 + t * 0.5;
+      const x = r1x + Math.cos(angle) * 55;
+      const y = cy + Math.sin(angle) * 55;
+      ctx.beginPath();
+      ctx.arc(x, y, 1.5, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(74,111,165,0.6)`;
+      ctx.fill();
+    }
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2 - t * 0.4;
+      const x = r2x + Math.cos(angle) * 55;
+      const y = cy + Math.sin(angle) * 55;
+      ctx.beginPath();
+      ctx.arc(x, y, 1.5, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(100,140,190,0.5)`;
+      ctx.fill();
+    }
+
+    // Lock icon at centre
+    const lockPulse = (Math.sin(t * 2) + 1) / 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 8 + lockPulse * 2, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(74,111,165,${0.3 + lockPulse * 0.2})`;
+    ctx.fill();
+
+    requestAnimationFrame(draw);
+  }
+
+  resize(); initStreams(); draw();
+  window.addEventListener('resize', () => { resize(); initStreams(); });
+})();
+
+// ─── CODEX CANVAS — governance hierarchy diagram ───
+(function() {
+  const canvas = document.getElementById('cx-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W, H, t = 0;
+
+  function resize() {
+    W = canvas.width = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+  }
+
+  function drawHierarchy() {
+    ctx.clearRect(0, 0, W, H);
+    t += 0.005;
+
+    const layers = [
+      { y: H * 0.15, nodes: [{ x: W * 0.5, label: 'CONSTITUTION' }] },
+      { y: H * 0.32, nodes: [{ x: W * 0.3, label: 'LEGISLATURE' }, { x: W * 0.7, label: 'EXECUTIVE' }] },
+      { y: H * 0.52, nodes: [{ x: W * 0.18, label: 'COURTS' }, { x: W * 0.42, label: 'MINISTRIES' }, { x: W * 0.62, label: 'AGENCIES' }, { x: W * 0.82, label: 'BUDGET' }] },
+      { y: H * 0.72, nodes: [{ x: W * 0.18, label: 'CASES' }, { x: W * 0.38, label: 'LAWS' }, { x: W * 0.58, label: 'POLICY' }, { x: W * 0.78, label: 'AUDIT' }] },
+    ];
+
+    // Draw connections top→down
+    for (let li = 0; li < layers.length - 1; li++) {
+      const layer = layers[li];
+      const nextLayer = layers[li + 1];
+      layer.nodes.forEach(parent => {
+        nextLayer.nodes.forEach(child => {
+          const dx = child.x - parent.x;
+          const inRange = Math.abs(dx) < W * 0.4;
+          if (!inRange) return;
+          const pulse = (Math.sin(t * 1.2 + parent.x * 0.01) + 1) / 2;
+          ctx.strokeStyle = `rgba(74,111,165,${0.07 + pulse * 0.07})`;
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(parent.x, layer.y);
+          ctx.lineTo(child.x, nextLayer.y);
+          ctx.stroke();
+
+          // Data flow packet
+          const progress = ((t * 0.3 + parent.x * 0.003) % 1);
+          const px = parent.x + (child.x - parent.x) * progress;
+          const py = layer.y + (nextLayer.y - layer.y) * progress;
+          ctx.beginPath();
+          ctx.arc(px, py, 1.5, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(74,111,165,0.4)`;
+          ctx.fill();
+        });
+      });
+    }
+
+    // Draw nodes
+    layers.forEach((layer, li) => {
+      layer.nodes.forEach(n => {
+        const pulse = (Math.sin(t + n.x * 0.01) + 1) / 2;
+        const r = li === 0 ? 6 + pulse * 2 : 4 + pulse * 1;
+        ctx.beginPath();
+        ctx.arc(n.x, layer.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(74,111,165,${li === 0 ? 0.7 + pulse * 0.2 : 0.35 + pulse * 0.2})`;
+        ctx.fill();
+
+        if (li === 0) {
+          ctx.beginPath();
+          ctx.arc(n.x, layer.y, r + 8 + pulse * 4, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(74,111,165,${0.06 + pulse * 0.04})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        // Label
+        ctx.font = `300 7px 'Inter', sans-serif`;
+        ctx.fillStyle = `rgba(248,248,248,${0.2 + pulse * 0.1})`;
+        ctx.textAlign = 'center';
+        ctx.fillText(n.label, n.x, layer.y + r + 10);
+      });
+    });
+
+    // Horizontal rule lines per layer
+    layers.forEach(layer => {
+      ctx.strokeStyle = `rgba(74,111,165,0.04)`;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 8]);
+      ctx.beginPath();
+      ctx.moveTo(W * 0.1, layer.y);
+      ctx.lineTo(W * 0.9, layer.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    });
+
+    requestAnimationFrame(drawHierarchy);
+  }
+
+  resize(); drawHierarchy();
+  window.addEventListener('resize', resize);
+})();
+</script>
+</body>
+</html>
